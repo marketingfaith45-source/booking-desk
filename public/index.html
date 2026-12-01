@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:#fff;border-bottom:1px solid var(--line);padding:10px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 header b{font-size:17px}.sp{flex:1}nav button{border:0;background:none;padding:7px 12px;border-radius:9px;font-weight:600;color:#4B5563;cursor:pointer}nav button.on{background:var(--o2);color:var(--o)}
-main{max-width:1100px;margin:0 auto;padding:16px}.view{display:none}.view.on{display:block}
+main{max-width:1100px;margin:0 auto;padding:16px}main.full{max-width:none;padding:0}.view{display:none}.view.on{display:block}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
 .st{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.st div{color:var(--mut);font-size:12px}.st b{font-size:22px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -22,16 +22,21 @@ h3{margin:18px 0 8px;font-size:15px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:9px;display:none;z-index:20}
 #login{max-width:340px;margin:14vh auto}
 dialog{border:0;border-radius:14px;padding:18px;width:min(480px,92vw)}dialog label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px}dialog input,dialog textarea{width:100%}
-@media(max-width:760px){.card{grid-template-columns:1fr}}
+.wrap{display:grid;grid-template-columns:220px 1fr;gap:18px;max-width:1280px;margin:0 auto;padding:16px}
+.side{position:sticky;top:76px;align-self:start;display:flex;flex-direction:column;gap:6px}
+.side button{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.side button b{font-size:18px;min-width:30px;text-align:right}.side button.on{border-color:var(--o);background:var(--o2);color:var(--o)}
+.det{white-space:pre-wrap;background:#FAFAFB;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px}
+.alert{background:#16181D;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:760px){.card{grid-template-columns:1fr}.wrap{grid-template-columns:1fr}.side{position:static;flex-direction:row;flex-wrap:wrap}}
 </style></head><body>
 <div id="login" class="box" style="display:none"><b style="font-size:18px">📅 Booking Desk</b><div class="hint">Enter the team password.</div><input id="pw" type="password" style="width:100%;margin-top:10px"><button class="btn pri" id="pwGo" style="width:100%;margin-top:10px">Log in</button><div class="hint" id="pwM"></div></div>
 <div id="app" style="display:none">
 <header><b>📅 ORDERE Booking Desk</b><nav><button data-v="list" class="on">Bookings</button><button data-v="set">Settings</button></nav><span class="hint" id="upd"></span><span class="sp"></span>
-<input id="q" placeholder="Search name, business, phone..." style="min-width:200px"><select id="fs"><option value="open">To do</option><option value="all">All</option><option value="Done">Done</option><option value="Cancelled">Cancelled</option></select>
-<button class="btn" id="add">+ Add</button><button class="btn pri" id="ref">Check email now</button></header>
-<main>
-<section class="view on" id="v-list"><div id="ban"></div><div class="stats" id="stats"></div><div id="L" class="hint">Loading...</div></section>
-<section class="view" id="v-set">
+<input id="q" placeholder="Search name, business, phone..." style="min-width:200px"><button class="btn" id="add">+ Add</button><button class="btn pri" id="ref">Check email now</button></header>
+<main class="full">
+<section class="view on" id="v-list"><div class="wrap"><div class="side" id="side"></div><div><div id="ban"></div><div id="al"></div><div id="L" class="hint">Loading...</div></div></div></section>
+<section class="view" id="v-set"><div style="max-width:1100px;margin:0 auto;padding:16px">
  <div class="box"><b style="font-size:16px">✉️ Connect email</b> <span class="tag" id="eSt"></span>
   <div class="hint" style="margin-top:4px">The email address where Calendly sends booking emails. New bookings show up here on their own.</div>
   <label>Email provider</label><select id="eP"><option value="gmail">Gmail / Google Workspace</option><option value="outlook">Outlook / Hotmail / Microsoft 365</option><option value="yahoo">Yahoo</option><option value="other">Other (IMAP)</option></select>
@@ -42,8 +47,9 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(480px,92vw)}dialog lab
   <div class="row" style="margin-top:12px"><button class="btn pri" id="eGo">Connect email</button><button class="btn" id="eOff">Disconnect</button><span class="hint" id="eM"></span></div></div>
  <div class="box"><b style="font-size:16px">💬 WhatsApp messages</b><div class="hint">Use {first}, {name}, {business}, {date} and {time}. They are filled in for each booking.</div><div id="tp"></div>
   <div class="row" style="margin-top:10px"><button class="btn" id="tAdd">+ Add message</button><button class="btn pri" id="tSave">Save messages</button></div></div>
+ <div class="box"><b style="font-size:16px">🤖 Automatic WhatsApp</b> <span class="tag" id="waSt"></span><div class="hint" id="waTx" style="margin-top:6px"></div></div>
  <button class="btn" id="out">Log out</button>
-</section></main></div>
+</div></section></main></div>
 <dialog id="dlg"><b>Add booking by hand</b><label>Name</label><input id="aN"><label>Business</label><input id="aB"><label>Phone (WhatsApp)</label><input id="aP" placeholder="07..."><label>Email</label><input id="aE">
 <label>Call date and time</label><input id="aT" type="datetime-local"><label>Notes</label><textarea id="aX"></textarea>
 <div class="row" style="margin-top:12px"><button class="btn pri" id="aS">Save</button><button class="btn" id="aC">Close</button></div></dialog>
@@ -57,7 +63,7 @@ async function api(p,b){const r=await fetch('/api/'+p,b?{method:'POST',headers:{
 $('#pwGo').onclick=()=>api('login',{password:$('#pw').value}).then(()=>{$('#login').style.display='none';boot();}).catch(e=>$('#pwM').textContent=e.message);
 $('#pw').onkeydown=e=>{if(e.key==='Enter')$('#pwGo').click();};
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='set')fillSet();});
-async function boot(){try{S=await api('state');}catch(e){return;}$('#app').style.display='block';await loadB();sync(true);}
+async function boot(){try{S=await api('state');}catch(e){if(e.message!=='login')document.body.innerHTML=`<div class="box" style="max-width:640px;margin:12vh auto"><b>Setup problem</b><p>${esc(e.message)}</p></div>`;return;}$('#app').style.display='block';await loadB();sync(true);}
 async function loadB(){B=await api('bookings');render();}
 async function sync(quiet){if(!S.email?.connected){banner();return;}$('#upd').textContent='Checking email...';
  try{const r=await api('sync',{});if(r.error){toast('Email problem: '+r.error);$('#upd').textContent='Email problem';}else{$('#upd').textContent='Checked '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});if(r.added||r.cancelled){toast(`${r.added} new booking(s)${r.cancelled?`, ${r.cancelled} cancelled`:''}`);await loadB();}else if(!quiet)toast('No new bookings');}}catch(e){}banner();}
@@ -67,29 +73,49 @@ const fD=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'lo
 function fill(t,b){const d=b.start_at?new Date(b.start_at):null;return t.replace(/\{first\}/g,(b.name||'').split(' ')[0]||'there').replace(/\{name\}/g,b.name||'').replace(/\{business\}/g,b.business||'your business').replace(/\{date\}/g,d?fD(d):(b.start_text||'')).replace(/\{time\}/g,d?fT(d):'');}
 const ST={New:'warn','Message sent':'','Called':'ok','No answer':'bad','Done':'ok','Cancelled':'bad'};
 const dayKey=t=>{if(!t)return 'No date';const d=new Date(t),a=new Date();a.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const n=Math.round((x-a)/864e5);return n<0?'Earlier (not done yet)':n===0?'Today':n===1?'Tomorrow':fD(d);};
-function render(){const q=$('#q').value.toLowerCase(),f=$('#fs').value,now=Date.now(),open=B.filter(b=>!['Done','Cancelled'].includes(b.status));
- $('#stats').innerHTML=[['Calls today',open.filter(b=>dayKey(b.start_at)==='Today').length],['Tomorrow',open.filter(b=>dayKey(b.start_at)==='Tomorrow').length],['No message yet',open.filter(b=>b.status==='New').length],['Done',B.filter(b=>b.status==='Done').length]].map(([l,n])=>`<div class="st"><div>${l}</div><b>${n}</b></div>`).join('');
- const L=B.filter(b=>(!q||[b.name,b.business,b.phone,b.email].join(' ').toLowerCase().includes(q))&&(f==='all'||(f==='open'?!['Done','Cancelled'].includes(b.status):b.status===f))).sort((a,b)=>(a.start_at?Date.parse(a.start_at):9e15)-(b.start_at?Date.parse(b.start_at):9e15));
- let h='',g='';L.forEach(b=>{const k=dayKey(b.start_at);if(k!==g){g=k;h+=`<h3>${k}</h3>`;}const d=b.start_at?new Date(b.start_at):null,soon=d&&d-now<2*36e5&&d-now>-36e5&&!['Done','Cancelled'].includes(b.status);
+const isOpen=b=>!['Done','Cancelled'].includes(b.status),isToday=b=>b.start_at&&dayKey(b.start_at)==='Today';
+const TABS=[['today','📞 Today',b=>isToday(b)&&b.status!=='Cancelled'],['pending','⏳ Pending',b=>isOpen(b)],['done','✅ Finished',b=>b.status==='Done'],['cancel','✕ Cancelled',b=>b.status==='Cancelled'],['all','All',b=>true]];
+let tab='today';
+function render(){const q=$('#q').value.toLowerCase(),now=Date.now();
+ $('#side').innerHTML=TABS.map(([k,l,f])=>`<button data-tab="${k}" class="${k===tab?'on':''}"><span>${l}</span><b>${B.filter(f).length}</b></button>`).join('')+`<div class="hint" style="margin-top:8px">Today: ${B.filter(b=>isToday(b)&&b.status==='Done').length} done of ${B.filter(b=>isToday(b)&&b.status!=='Cancelled').length}</div>`;
+ $$('[data-tab]').forEach(x=>x.onclick=()=>{tab=x.dataset.tab;render();});
+ const f=TABS.find(t=>t[0]===tab)[2];
+ const L=B.filter(b=>f(b)&&(!q||[b.name,b.business,b.phone,b.email,b.details].join(' ').toLowerCase().includes(q))).sort((a,b)=>tab==='done'?(Date.parse(b.start_at||0)-Date.parse(a.start_at||0)):((a.start_at?Date.parse(a.start_at):9e15)-(b.start_at?Date.parse(b.start_at):9e15)));
+ let h='',g='';L.forEach(b=>{const k=tab==='today'?'':dayKey(b.start_at);if(k&&k!==g){g=k;h+=`<h3>${k}</h3>`;}const d=b.start_at?new Date(b.start_at):null,soon=d&&d-now<2*36e5&&d-now>-36e5&&isOpen(b);
   h+=`<div class="card ${soon?'soon':''}"><div class="time"><b>${d?fT(d):'–'}</b><span>${d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):esc(b.start_text)}</span>${soon?'<div class="tag warn" style="margin-top:4px">Call soon</div>':''}</div>
-  <div><b>${esc(b.name||'(no name)')}</b>${b.business?' · '+esc(b.business):''} <span class="tag ${ST[b.status]||''}">${esc(b.status)}</span>
+  <div><b>${esc(b.name||'(no name)')}</b>${b.business?' · '+esc(b.business):''} <span class="tag ${ST[b.status]||''}">${esc(b.status)}</span>${b.auto_confirm_at?' <span class="tag ok">auto confirm ✓</span>':''}${b.auto_remind_at?' <span class="tag ok">reminder ✓</span>':''}
    <div class="hint">${b.phone?'📞 <a href="tel:'+esc(b.phone)+'">'+esc(b.phone)+'</a>':`<span class="tag bad">no phone</span> <a href="#" data-ph="${esc(b.id)}">add</a>`}${b.email?' · ✉️ '+esc(b.email):''}${b.event?' · '+esc(b.event):''}</div>
-   ${b.last_msg?`<div class="hint">Last message: ${esc(b.last_msg)}</div>`:''}<textarea data-n="${esc(b.id)}" placeholder="Notes" style="width:100%;margin-top:6px;min-height:36px">${esc(b.notes)}</textarea></div>
+   ${b.details?`<div class="det"><b>Why they booked:</b>\n${esc(b.details)}</div>`:''}
+   ${b.last_msg?`<div class="hint" style="margin-top:4px">Last message: ${esc(b.last_msg)}</div>`:''}<textarea data-n="${esc(b.id)}" placeholder="Notes" style="width:100%;margin-top:6px;min-height:36px">${esc(b.notes)}</textarea></div>
   <div class="acts"><select data-t="${esc(b.id)}">${S.templates.map(t=>`<option value="${esc(t.key)}">${esc(t.label)}</option>`).join('')}</select><button class="btn wa" data-w="${esc(b.id)}" ${b.phone?'':'disabled'}>WhatsApp</button>
-   <select data-s="${esc(b.id)}">${Object.keys(ST).map(s=>`<option ${s===b.status?'selected':''}>${s}</option>`).join('')}</select></div></div>`;});
- $('#L').innerHTML=h||'<div class="hint" style="padding:20px">No bookings here.</div>';
+   <select data-s="${esc(b.id)}">${Object.keys(ST).map(s=>`<option ${s===b.status?'selected':''}>${s}</option>`).join('')}</select>${isOpen(b)?`<button class="btn" data-done="${esc(b.id)}">✓ Mark finished</button>`:''}</div></div>`;});
+ $('#L').innerHTML=h||`<div class="hint" style="padding:20px">${tab==='today'?'No calls today.':'Nothing here.'}</div>`;
  const by=id=>B.find(x=>x.id===id),up=(b,p)=>{Object.assign(b,p);return api('update',{id:b.id,...p});};
  $$('[data-w]').forEach(x=>x.onclick=()=>{const b=by(x.dataset.w),t=S.templates.find(y=>y.key===$(`[data-t="${CSS.escape(b.id)}"]`).value);window.open('https://wa.me/'+waNum(b.phone)+'?text='+encodeURIComponent(fill(t.text,b)),'_blank');
   const p={last_msg:t.label+' · '+new Date().toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};if(b.status==='New')p.status='Message sent';up(b,p).then(render);});
  $$('[data-s]').forEach(x=>x.onchange=()=>up(by(x.dataset.s),{status:x.value}).then(()=>{toast('Saved');render();}));
+ $$('[data-done]').forEach(x=>x.onclick=()=>up(by(x.dataset.done),{status:'Done'}).then(()=>{toast('Moved to Finished');render();}));
  $$('[data-n]').forEach(x=>x.onchange=()=>up(by(x.dataset.n),{notes:x.value}).then(()=>toast('Note saved')));
- $$('[data-ph]').forEach(x=>x.onclick=e=>{e.preventDefault();const v=prompt('WhatsApp number');if(v)up(by(x.dataset.ph),{phone:v}).then(render);});}
-$('#q').oninput=render;$('#fs').onchange=render;$('#ref').onclick=()=>sync(false);
+ $$('[data-ph]').forEach(x=>x.onclick=e=>{e.preventDefault();const v=prompt('WhatsApp number');if(v)up(by(x.dataset.ph),{phone:v}).then(render);});
+ alertBar();}
+/* ---------- call alerts on this PC ---------- */
+let AC=null,fired={};try{fired=JSON.parse(localStorage.getItem('deskFired')||'{}');}catch(e){}
+function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();[0,0.35,0.7].forEach(t=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0.0001,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(0.4,AC.currentTime+t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+t+0.3);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+0.32);});}catch(e){}}
+function alertBar(){const on=('Notification' in window)&&Notification.permission==='granted'&&AC;
+ $('#al').innerHTML=on?'':`<div class="alert">🔔 <span>Turn on call alerts: this PC will ring and show a pop-up 5 minutes before each call and at call time. Keep this tab open.</span><button class="btn pri" id="alOn">Turn on alerts</button></div>`;
+ const x=$('#alOn');if(x)x.onclick=async()=>{AC=AC||new (window.AudioContext||window.webkitAudioContext)();await AC.resume();if('Notification' in window)await Notification.requestPermission();beep();toast('Alerts on. Keep this tab open.');alertBar();};}
+function checkCalls(){const now=Date.now();B.filter(isOpen).forEach(b=>{if(!b.start_at)return;const st=Date.parse(b.start_at),m=(st-now)/6e4;
+ [['5',m<=5&&m>4-1],['0',m<=0.5&&m>-2]].forEach(([k,hit])=>{const key=b.id+'@'+k;if(!hit||fired[key])return;fired[key]=1;try{localStorage.setItem('deskFired',JSON.stringify(fired));}catch(e){}
+  const msg=(k==='5'?'Call in 5 minutes: ':'Call now: ')+(b.name||'')+(b.business?' ('+b.business+')':'')+(b.phone?' · '+b.phone:'');
+  beep();setTimeout(beep,1500);toast(msg);if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('📞 '+(k==='5'?'Call in 5 min':'Call now'),{body:msg,requireInteraction:true});n.onclick=()=>{window.focus();n.close();};}
+  let i=0;const t0=document.title,iv=setInterval(()=>{document.title=i++%2?t0:'📞 '+(k==='5'?'CALL IN 5 MIN':'CALL NOW');if(i>20){clearInterval(iv);document.title=t0;}},1000);});});}
+setInterval(checkCalls,15000);
+$('#q').oninput=render;$('#ref').onclick=()=>sync(false);
 $('#add').onclick=()=>$('#dlg').showModal();$('#aC').onclick=()=>$('#dlg').close();
 $('#aS').onclick=()=>api('add',{name:$('#aN').value,business:$('#aB').value,phone:$('#aP').value,email:$('#aE').value,start_at:$('#aT').value?new Date($('#aT').value).toISOString():null,notes:$('#aX').value}).then(()=>{$('#dlg').close();loadB();}).catch(e=>toast(e.message));
 const HELP={gmail:'Gmail: turn on 2-Step Verification, then go to myaccount.google.com/apppasswords, make an app password called "Booking Desk" and paste the 16 letters here.',outlook:'Outlook/Hotmail: turn on two-step verification at account.microsoft.com/security, then create an app password. Some work (Microsoft 365) accounts block this. Ask your IT admin, or forward Calendly emails to a Gmail.',yahoo:'Yahoo: Account security → Generate app password.',other:'Ask your email company for the IMAP server name and an app password.'};
 function fillSet(){const e=S.email||{};$('#eP').value=e.provider||'gmail';$('#eU').value=e.user||'';$('#eW').value=e.connected?'••••••••':'';$('#eH').value=e.host||'';
- $('#eSt').textContent=e.connected?'connected':'not connected';$('#eSt').className='tag '+(e.connected?'ok':'warn');$('#eM').textContent=e.last_sync?'Last check: '+new Date(e.last_sync).toLocaleString('en-GB'):'';eHelp();tpl();}
+ $('#eSt').textContent=e.connected?'connected':'not connected';$('#eSt').className='tag '+(e.connected?'ok':'warn');$('#eM').textContent=e.last_sync?'Last check: '+new Date(e.last_sync).toLocaleString('en-GB'):'';eHelp();tpl();$('#waSt').textContent=S.whatsapp_auto?'on':'not set up';$('#waSt').className='tag '+(S.whatsapp_auto?'ok':'warn');$('#waTx').textContent=S.whatsapp_auto?'Booking confirmation is sent automatically, and a reminder goes 5 minutes before each call.':'Not set up yet. Until then, use the green WhatsApp button on each booking.';}
 function eHelp(){$('#eOther').style.display=$('#eP').value==='other'?'block':'none';$('#eHelp').textContent=HELP[$('#eP').value];}$('#eP').onchange=eHelp;
 $('#eGo').onclick=async()=>{$('#eGo').disabled=true;$('#eM').textContent='Connecting...';try{const r=await api('email-connect',{provider:$('#eP').value,user:$('#eU').value.trim(),pass:$('#eW').value,host:$('#eH').value.trim(),port:+$('#ePo').value||993});
  S=await api('state');fillSet();toast(`Connected. ${r.added||0} booking(s) found.`);loadB();}catch(e){$('#eM').textContent=e.message;}$('#eGo').disabled=false;};

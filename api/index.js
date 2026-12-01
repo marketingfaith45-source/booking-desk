@@ -37,6 +37,19 @@ function parseWhen(s) {
   const off = new Date(guess).toLocaleString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hour12: false });
   return new Date(guess - ((+off - h + 24) % 24) * 3600e3);
 }
+function parseDetails(body) {
+  const lines = body.split('\n').map(l => l.trim());
+  const stop = /^(view event|cancel|reschedule|sent from|pro tip|powered by|download|get the|this email|you are receiving|manage notifications|\[|https?:)/i;
+  let i = lines.findIndex(l => /^questions\s*:?$/i.test(l));
+  let out = [];
+  if (i >= 0) { for (let j = i + 1; j < lines.length && !stop.test(lines[j]); j++) out.push(lines[j]); }
+  const loc = pick(body, ['Location']);
+  const desc = pick(body, ['Description', 'Additional Info', 'Please share anything that will help prepare for our meeting.']);
+  let t = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (desc && !t.includes(desc)) t = (t ? t + '\n\n' : '') + desc;
+  if (loc) t = (t ? t + '\n\n' : '') + 'Location: ' + loc;
+  return t.slice(0, 2000);
+}
 function parseCalendly(body, subj) {
   body = body.replace(/\r/g, '');
   const when = pick(body, ['Event Date/Time', 'Date/Time', 'When']);
@@ -47,6 +60,7 @@ function parseCalendly(body, subj) {
     name: pick(body, ['Invitee', 'Invitee Name', 'Name']),
     email: (pick(body, ['Invitee Email', 'Email']).match(/[\w.+-]+@[\w.-]+/) || [''])[0],
     phone, business: pick(body, ['Business Name', 'Restaurant Name', 'Company', 'Restaurant', 'Business']),
+    details: parseDetails(body),
     event: pick(body, ['Event Type', 'Event Name']) || subj.replace(/^.*?:\s*/, '').slice(0, 120),
     start_at: st ? st.toISOString() : null, start_text: st ? null : when,
   };
@@ -81,11 +95,49 @@ async function syncEmail() {
       const id = 'mail-' + crypto.createHash('md5').update(m.messageId || String(uid)).digest('hex');
       const ex = await sb(`desk_bookings?id=eq.${id}&select=id`);
       if (!ex.length) { await sb('desk_bookings', { method: 'POST', body: JSON.stringify({ id, received: (m.date || new Date()).toISOString(), ...b, status: 'New' }) }); added++; }
+      else if (b.details) await sb(`desk_bookings?id=eq.${id}&details=is.null`, { method: 'PATCH', body: JSON.stringify({ details: b.details }) });
     }
     if (todo.length) await putSet('email', { ...cfg, last_uid: Math.max(last, ...todo), last_sync: new Date().toISOString() });
     else await putSet('email', { ...cfg, last_sync: new Date().toISOString() });
   } finally { await c.logout().catch(() => {}); }
   return { connected: true, added, cancelled };
+}
+
+/* ---------- automatic WhatsApp (Meta WhatsApp Cloud API) ---------- */
+const WA = { token: process.env.WA_TOKEN, phone: process.env.WA_PHONE_ID, confirm: process.env.WA_TPL_CONFIRM, remind: process.env.WA_TPL_REMIND, lang: process.env.WA_LANG || 'en_GB' };
+const waReady = () => !!(WA.token && WA.phone);
+const waNum = p => { p = String(p || '').replace(/[^\d+]/g, ''); if (p.startsWith('+')) return p.slice(1); if (p.startsWith('00')) return p.slice(2); if (p.startsWith('0')) return '44' + p.slice(1); return p; };
+const ukDate = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/London' });
+const ukTime = d => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+async function waSend(to, template, params) {
+  const r = await fetch(`https://graph.facebook.com/v21.0/${WA.phone}/messages`, { method: 'POST', headers: { Authorization: `Bearer ${WA.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', to: waNum(to), type: 'template', template: { name: template, language: { code: WA.lang }, components: [{ type: 'body', parameters: params.map(t => ({ type: 'text', text: String(t || '-') })) }] } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || 'WhatsApp error ' + r.status);
+  return j;
+}
+const stamp = () => new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+async function autoWhatsApp() {
+  if (!waReady()) return { whatsapp: 'not set up' };
+  const now = Date.now(), out = { confirm: 0, remind: 0, errors: [] };
+  const open = await sb(`desk_bookings?select=*&status=not.in.(Done,Cancelled)&start_at=gte.${new Date(now - 10 * 60e3).toISOString()}&limit=500`);
+  for (const b of open) {
+    if (!b.phone) continue;
+    const first = (b.name || '').split(' ')[0] || 'there', st = Date.parse(b.start_at);
+    try {
+      if (WA.confirm && !b.auto_confirm_at && now - Date.parse(b.received || 0) < 48 * 36e5) {
+        await waSend(b.phone, WA.confirm, [first, ukDate(st), ukTime(st)]);
+        const p = { auto_confirm_at: new Date().toISOString(), last_msg: 'Auto: booking confirmed · ' + stamp() };
+        if (b.status === 'New') p.status = 'Message sent';
+        await sb(`desk_bookings?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: JSON.stringify(p) }); out.confirm++;
+      }
+      if (WA.remind && !b.auto_remind_at && st - now <= 6 * 60e3 && st - now > -3 * 60e3) {
+        await waSend(b.phone, WA.remind, [first, ukTime(st)]);
+        await sb(`desk_bookings?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: JSON.stringify({ auto_remind_at: new Date().toISOString(), last_msg: 'Auto: 5-min reminder · ' + stamp() }) }); out.remind++;
+      }
+    } catch (e) { out.errors.push(`${b.name}: ${e.message}`); await sb(`desk_bookings?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: JSON.stringify({ last_msg: 'Auto WhatsApp failed: ' + e.message.slice(0, 120) }) }).catch(() => {}); }
+  }
+  return out;
 }
 
 /* ---------- auth ---------- */
@@ -98,13 +150,18 @@ module.exports = async (req, res) => {
     if (!SB || !KEY) return send(500, { error: 'Add SUPABASE_URL and SUPABASE_SERVICE_KEY in Vercel' });
     const route = req.query.route, M = req.method, body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
     if (route === 'login' && M === 'POST') return body.password === PW ? send(200, { ok: true }, { 'Set-Cookie': `desk=${tok()}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000` }) : send(401, { error: 'Wrong password' });
-    if (route === 'cron') { if (req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return send(401, { error: 'no' }); return send(200, await syncEmail()); }
+    if (route === 'cron') {
+      const k = process.env.CRON_SECRET;
+      if (!k || (req.query.key !== k && req.headers.authorization !== `Bearer ${k}`)) return send(401, { error: 'no' });
+      let mail; try { mail = await syncEmail(); } catch (e) { mail = { error: e.message }; }
+      return send(200, { mail, wa: await autoWhatsApp() });
+    }
     if (!authed(req)) return send(401, { error: 'login' });
     if (route === 'logout') return send(200, { ok: true }, { 'Set-Cookie': 'desk=; Path=/; Max-Age=0' });
 
     if (route === 'state') {
       const cfg = await getSet('email', null);
-      return send(200, { email: cfg ? { provider: cfg.provider, user: cfg.user, host: cfg.host || '', connected: !!cfg.pass, last_sync: cfg.last_sync || null, error: cfg.error || null } : null, templates: await getSet('templates', DEF_TPL) });
+      return send(200, { whatsapp_auto: waReady(), email: cfg ? { provider: cfg.provider, user: cfg.user, host: cfg.host || '', connected: !!cfg.pass, last_sync: cfg.last_sync || null, error: cfg.error || null } : null, templates: await getSet('templates', DEF_TPL) });
     }
     if (route === 'bookings') return send(200, await sb('desk_bookings?select=*&order=start_at.asc.nullslast&limit=1000'));
     if (route === 'sync' && M === 'POST') {
